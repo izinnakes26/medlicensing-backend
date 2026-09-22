@@ -585,22 +585,22 @@
     document.getElementById('paymentModal').addEventListener('click', function(e) { if (e.target === this) closePaymentModal(); });
   </script>
 
-  <!-- SIMPLE INVOICE FORM -->
+  <!-- INVOICE FORM DENGAN PILIHAN DP/LUNAS -->
 <div style="position: fixed; bottom: 20px; right: 20px; z-index: 9999;">
-    <button onclick="document.getElementById('invoiceForm').style.display='block'" style="background: #2563eb; color: white; padding: 15px 25px; border-radius: 50px; border: none; font-weight: bold; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.3); font-size: 16px;">
+    <button onclick="document.getElementById('invoiceForm').style.display='flex'" style="background: #2563eb; color: white; padding: 15px 25px; border-radius: 50px; border: none; font-weight: bold; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.3); font-size: 16px;">
         💰 Buat Invoice
     </button>
 </div>
 
 <div id="invoiceForm" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 10000; justify-content: center; align-items: center;">
-    <div style="background: white; padding: 30px; border-radius: 15px; max-width: 400px; width: 90%; position: relative;">
+    <div style="background: white; padding: 30px; border-radius: 15px; max-width: 400px; width: 90%; position: relative; max-height: 90vh; overflow-y: auto;">
         <button onclick="document.getElementById('invoiceForm').style.display='none'" style="position: absolute; top: 10px; right: 15px; background: none; border: none; font-size: 24px; cursor: pointer;">&times;</button>
         
         <h2 style="margin-bottom: 20px; color: #1e3a8a;">Buat Invoice Manual</h2>
         
-        <input type="text" id="invNama" placeholder="Nama Client" style="width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #ddd; border-radius: 5px;">
+        <input type="text" id="invNama" placeholder="Nama Client" style="width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box;">
         
-        <select id="invLayanan" style="width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #ddd; border-radius: 5px;">
+        <select id="invLayanan" style="width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box;">
             <option value="">-- Pilih Layanan --</option>
             <option value="Pengurusan SIP">Pengurusan SIP</option>
             <option value="Perpanjangan SIP">Perpanjangan SIP</option>
@@ -609,9 +609,22 @@
             <option value="Pengurusan Izin Klinik">Pengurusan Izin Klinik</option>
         </select>
         
-        <input type="number" id="invHarga" placeholder="Nominal (angka)" style="width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #ddd; border-radius: 5px;">
+        <input type="number" id="invHarga" placeholder="Nominal (angka)" style="width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box;">
         
-        <input type="number" id="invWA" placeholder="Nomor WA (628xxx)" style="width: 100%; padding: 10px; margin-bottom: 15px; border: 1px solid #ddd; border-radius: 5px;">
+        <!-- PILIHAN DP ATAU LUNAS -->
+        <div style="margin-bottom: 10px;">
+            <label style="display: block; margin-bottom: 8px; font-weight: bold; color: #374151;">Status Pembayaran:</label>
+            <div style="display: flex; gap: 10px;">
+                <label style="flex: 1; padding: 10px; border: 2px solid #ddd; border-radius: 5px; text-align: center; cursor: pointer; transition: all 0.2s;">
+                    <input type="radio" name="invStatus" value="DP" style="margin-right: 5px;"> DP (Uang Muka)
+                </label>
+                <label style="flex: 1; padding: 10px; border: 2px solid #ddd; border-radius: 5px; text-align: center; cursor: pointer; transition: all 0.2s;">
+                    <input type="radio" name="invStatus" value="Lunas" checked style="margin-right: 5px;"> Lunas
+                </label>
+            </div>
+        </div>
+        
+        <input type="number" id="invWA" placeholder="Nomor WA (628xxx)" style="width: 100%; padding: 10px; margin-bottom: 15px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box;">
         
         <button onclick="kirimInvoice()" style="width: 100%; background: #16a34a; color: white; padding: 12px; border: none; border-radius: 5px; font-weight: bold; cursor: pointer; font-size: 16px;">
             Kirim via WhatsApp
@@ -625,6 +638,7 @@ function kirimInvoice() {
     const layanan = document.getElementById('invLayanan').value;
     const harga = document.getElementById('invHarga').value;
     const wa = document.getElementById('invWA').value;
+    const status = document.querySelector('input[name="invStatus"]:checked').value;
     
     if(!nama || !layanan || !harga || !wa) {
         alert('Isi semua data!');
@@ -633,9 +647,13 @@ function kirimInvoice() {
     
     const hargaFormat = new Intl.NumberFormat('id-ID').format(harga);
     const baseUrl = window.location.origin + '/invoice.html';
-    const linkInvoice = `${baseUrl}?name=${encodeURIComponent(nama)}&service=${encodeURIComponent(layanan)}&price=${harga}`;
+    const linkInvoice = `${baseUrl}?name=${encodeURIComponent(nama)}&service=${encodeURIComponent(layanan)}&price=${harga}&status=${encodeURIComponent(status)}`;
     
-    const pesan = `Yth. ${nama},\n\nInvoice pembayaran untuk layanan *${layanan}* sebesar *Rp ${hargaFormat}*.\n\nLink: ${linkInvoice}\n\nTerima kasih.`;
+    let pesan = `Yth. ${nama},\n\nInvoice pembayaran untuk layanan *${layanan}* sebesar *Rp ${hargaFormat}*.\n\nStatus: *${status}*\n\nLink Invoice: ${linkInvoice}\n\nTerima kasih.`;
+    
+    if(status === 'DP') {
+        pesan += `\n\n️ Mohon segera melunasi sisa pembayaran setelah layanan selesai.`;
+    }
     
     window.open(`https://wa.me/${wa}?text=${encodeURIComponent(pesan)}`, '_blank');
     
