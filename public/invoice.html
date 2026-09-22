@@ -6,9 +6,19 @@
     <title>Invoice Pembayaran - Medlicensing</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    
+    <style>
+        @media print {
+            body { background: white !important; padding: 0 !important; }
+            .no-print { display: none !important; }
+            #invoice-content { box-shadow: none !important; max-width: 100% !important; border-radius: 0 !important; }
+        }
+    </style>
 </head>
 <body class="bg-gray-50 min-h-screen flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full overflow-hidden">
+    
+    <!-- AREA INVOICE -->
+    <div id="invoice-content" class="bg-white rounded-2xl shadow-xl max-w-md w-full overflow-hidden">
         <!-- Header -->
         <div class="bg-blue-900 p-6 text-white text-center">
             <h1 class="text-2xl font-bold mb-2">INVOICE PEMBAYARAN</h1>
@@ -29,44 +39,50 @@
                 <span class="text-gray-800 font-bold text-lg">Total Tagihan</span>
                 <span class="text-blue-900 font-bold text-2xl" id="totalPrice">Rp 0</span>
             </div>
+            
+            <!-- STATUS PEMBAYARAN (BARU) -->
+            <div class="flex justify-between items-center pt-2">
+                <span class="text-gray-800 font-bold text-lg">Status Pembayaran</span>
+                <span id="paymentStatus" class="font-bold text-sm px-4 py-1 rounded-full">Loading...</span>
+            </div>
         </div>
 
-        <!-- Bagian Rekening (BCA & BRI) -->
+        <!-- Bagian Rekening -->
         <div class="px-6 pb-6">
             <p class="text-sm text-gray-700 font-bold mb-3 text-center">Silakan transfer ke salah satu rekening berikut:</p>
             
-            <!-- KOTAK BCA -->
-            <!-- GANTI NOMOR REKENING BCA DI BAWAH INI (ada 2 tempat: di onclick dan di teks) -->
-            <div class="bg-blue-50 border border-blue-100 rounded-xl p-4 mb-3 cursor-pointer active:scale-95 transition-transform" onclick="copyRek('1234567890', 'bca')">
+            <!-- BCA -->
+            <div class="bg-blue-50 border border-blue-100 rounded-xl p-4 mb-3 cursor-pointer active:scale-95 transition-transform" onclick="copyRek('2910939346', 'bca')">
                 <div class="flex justify-between items-center mb-1">
                     <span class="text-xs font-bold text-blue-800">BANK BCA</span>
                     <i class="fas fa-copy text-blue-400"></i>
                 </div>
                 <p class="text-xl font-bold text-gray-800 tracking-wider" id="norek-bca">2910939346</p>
-                <p class="text-xs text-gray-600 mt-1">a.n. SAHUR HUSEN</p> <!-- GANTI NAMA PEMILIK REK BCA -->
+                <p class="text-xs text-gray-600 mt-1">a.n. SAHUR HUSEN</p>
                 <p id="feedback-bca" class="text-xs text-green-600 font-semibold mt-2 hidden">✅ Nomor BCA berhasil disalin!</p>
             </div>
 
-            <!-- KOTAK BRI -->
-            <!-- GANTI NOMOR REKENING BRI DI BAWAH INI (ada 2 tempat: di onclick dan di teks) -->
-            <div class="bg-orange-50 border border-orange-100 rounded-xl p-4 cursor-pointer active:scale-95 transition-transform" onclick="copyRek('0987654321', 'bri')">
+            <!-- BRI -->
+            <div class="bg-orange-50 border border-orange-100 rounded-xl p-4 cursor-pointer active:scale-95 transition-transform" onclick="copyRek('041901056134503', 'bri')">
                 <div class="flex justify-between items-center mb-1">
                     <span class="text-xs font-bold text-orange-800">BANK BRI</span>
                     <i class="fas fa-copy text-orange-400"></i>
                 </div>
                 <p class="text-xl font-bold text-gray-800 tracking-wider" id="norek-bri">041901056134503</p>
-                <p class="text-xs text-gray-600 mt-1">a.n. SAHUR HUSEN</p> <!-- GANTI NAMA PEMILIK REK BRI -->
+                <p class="text-xs text-gray-600 mt-1">a.n. SAHUR HUSEN</p>
                 <p id="feedback-bri" class="text-xs text-green-600 font-semibold mt-2 hidden">✅ Nomor BRI berhasil disalin!</p>
             </div>
         </div>
+    </div>
 
-        <!-- Tombol Konfirmasi WA -->
-        <div class="px-6 pb-8">
-            <a id="waButton" href="#" class="block w-full bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-4 rounded-xl text-center transition duration-200 shadow-lg">
-                <i class="fab fa-whatsapp mr-2"></i> Konfirmasi Pembayaran
-            </a>
-            <p class="text-xs text-center text-gray-500 mt-3">Kirim bukti transfer via WhatsApp untuk proses cepat.</p>
-        </div>
+    <!-- TOMBOL AKSI -->
+    <div class="no-print fixed bottom-0 left-0 right-0 p-4 bg-white border-t border-gray-200 flex flex-col gap-3 max-w-md mx-auto rounded-t-2xl shadow-[0_-5px_15px_rgba(0,0,0,0.1)]">
+        <button onclick="downloadPDF()" class="w-full bg-blue-900 hover:bg-blue-800 text-white font-bold py-3 px-4 rounded-xl text-center transition duration-200 shadow-lg flex justify-center items-center">
+            <i class="fas fa-file-pdf mr-2"></i> Download Invoice PDF
+        </button>
+        <a id="waButton" href="#" class="block w-full bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-4 rounded-xl text-center transition duration-200 shadow-lg">
+            <i class="fab fa-whatsapp mr-2"></i> Konfirmasi Pembayaran
+        </a>
     </div>
 
     <script>
@@ -75,17 +91,28 @@
         const name = params.get('name') || 'Klien';
         const service = params.get('service') || 'Layanan';
         const price = params.get('price') || '0';
+        const status = params.get('status') || 'Lunas';
 
         document.getElementById('clientName').innerText = name;
         document.getElementById('serviceType').innerText = service;
         document.getElementById('totalPrice').innerText = 'Rp ' + parseInt(price).toLocaleString('id-ID');
 
-        // 2. Link WA (GANTI NOMOR WA ADMIN DI SINI)
-        const waAdmin = '6281229098655'; 
+        // 2. TAMPILKAN STATUS PEMBAYARAN
+        const statusEl = document.getElementById('paymentStatus');
+        statusEl.innerText = status;
+        
+        if(status === 'DP') {
+            statusEl.className = 'font-bold text-sm px-4 py-1 rounded-full bg-yellow-100 text-yellow-800 border border-yellow-300';
+        } else {
+            statusEl.className = 'font-bold text-sm px-4 py-1 rounded-full bg-green-100 text-green-800 border border-green-300';
+        }
+
+        // 3. Link WA
+        const waAdmin = '6287706088678';
         const message = `Halo Admin Medlicensing, saya ${name} sudah melakukan pembayaran untuk layanan ${service} sebesar Rp ${parseInt(price).toLocaleString('id-ID')}. Berikut bukti transfernya.`;
         document.getElementById('waButton').href = `https://wa.me/${waAdmin}?text=${encodeURIComponent(message)}`;
 
-        // 3. Fungsi Copy Rekening (Bisa untuk BCA & BRI)
+        // 4. Fungsi Copy Rekening
         function copyRek(nomor, bank) {
             navigator.clipboard.writeText(nomor).then(() => {
                 const feedback = document.getElementById(`feedback-${bank}`);
@@ -94,6 +121,11 @@
             }).catch(err => {
                 alert('Gagal menyalin, silakan copy manual: ' + nomor);
             });
+        }
+
+        // 5. Fungsi Download PDF
+        function downloadPDF() {
+            window.print();
         }
     </script>
 </body>
