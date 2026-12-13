@@ -607,6 +607,72 @@ fetch('/api/testimonials')
     });
 </script>
 <!-- AKHIR TESTIMONI DINAMIS -->
+
+	<!-- SECTION KATALOG PRODUK ALKES & OBAT -->
+<section id="produk" style="padding: 60px 0; background: #f9fafb;">
+    <div class="container" style="max-width: 1200px; margin: 0 auto; padding: 0 20px;">
+        <div style="text-align: center; margin-bottom: 40px;">
+            <span style="background: #d1fae5; color: #065f46; font-size: 12px; font-weight: 600; padding: 6px 14px; border-radius: 20px; text-transform: uppercase; letter-spacing: 1px;">Toko Medis</span>
+            <h2 style="margin-top: 12px; font-size: 32px; color: #1e3a8a; font-weight: bold;">Kebutuhan Alkes & Obat</h2>
+            <p style="margin-top: 12px; font-size: 17px; color: #6b7280;">Menyediakan berbagai kebutuhan medis berkualitas untuk klinik dan praktik Anda.</p>
+        </div>
+
+        <div id="produkContainer" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 24px;">
+            <p style="text-align: center; color: #6b7280; grid-column: 1 / -1;">Memuat produk...</p>
+        </div>
+
+        <div style="text-align: center; margin-top: 40px;">
+            <a href="https://wa.me/6287706088678?text=Halo%20Admin,%20saya%20mau%20lihat%20katalog%20lengkap%20alkes%20dan%20obat" target="_blank" style="display: inline-block; background: #1e3a8a; color: white; font-weight: bold; padding: 14px 32px; border-radius: 12px; text-decoration: none; box-shadow: 0 4px 12px rgba(0,0,0,0.1); transition: all 0.2s;">
+                📱 Lihat Katalog Lengkap via WhatsApp
+            </a>
+        </div>
+    </div>
+</section>
+
+<script>
+// Load produk dari database
+fetch('/api/products')
+    .then(res => res.json())
+    .then(data => {
+        const container = document.getElementById('produkContainer');
+        if(!data.success || data.products.length === 0) {
+            container.innerHTML = '<p style="text-align: center; color: #6b7280; grid-column: 1 / -1;">Belum ada produk tersedia.</p>';
+            return;
+        }
+
+        const kategoriStyle = {
+            'alkes': {bg: '#eff6ff', color: '#1e40af', icon: '🩺'},
+            'obat': {bg: '#f0fdf4', color: '#166534', icon: '💊'},
+            'apd': {bg: '#fef2f2', color: '#991b1b', icon: '🧤'}
+        };
+
+        container.innerHTML = data.products.map(p => {
+            const style = kategoriStyle[p.kategori] || kategoriStyle['alkes'];
+            const waMessage = encodeURIComponent(`Halo Admin, saya tertarik dengan ${p.nama} (${p.harga})`);
+
+            return `
+                <div style="background: white; border-radius: 16px; overflow: hidden; border: 1px solid #e5e7eb; box-shadow: 0 2px 6px rgba(0,0,0,0.05); transition: all 0.3s;">
+                    ${p.gambar_url 
+                        ? `<img src="${p.gambar_url}" alt="${p.nama}" style="width: 100%; height: 160px; object-fit: cover;">` 
+                        : `<div style="height: 160px; background: ${style.bg}; display: flex; align-items: center; justify-content: center; font-size: 60px;">${style.icon}</div>`}
+                    <div style="padding: 20px;">
+                        <span style="font-size: 11px; font-weight: 700; color: ${style.color}; text-transform: uppercase; letter-spacing: 0.5px;">${p.kategori}</span>
+                        <h3 style="font-weight: bold; color: #1f2937; margin-top: 6px; font-size: 17px;">${p.nama}</h3>
+                        <p style="color: #6b7280; font-size: 13px; margin-top: 8px; min-height: 40px;">${p.deskripsi || '-'}</p>
+                        <p style="font-weight: bold; color: #1e3a8a; margin-top: 12px; font-size: 16px;">${p.harga}</p>
+                        <a href="https://wa.me/6287706088678?text=${waMessage}" target="_blank" style="display: block; margin-top: 14px; background: ${style.color}; color: white; text-align: center; padding: 10px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 14px;">
+                            💬 Tanya Harga
+                        </a>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    })
+    .catch(err => {
+        document.getElementById('produkContainer').innerHTML = '<p style="text-align: center; color: #ef4444; grid-column: 1 / -1;">Gagal memuat produk</p>';
+    });
+</script>
+<!-- AKHIR SECTION KATALOG PRODUK -->
   </section>
 
   <!-- FAQ -->
