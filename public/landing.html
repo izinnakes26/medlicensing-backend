@@ -609,13 +609,13 @@ fetch('/api/testimonials')
 </script>
 <!-- AKHIR TESTIMONI DINAMIS -->
 
-	<!-- SECTION KATALOG PRODUK ALKES & OBAT -->
+	<!-- SECTION KATALOG PRODUK ALKES & OBAT (DENGAN FORM PO) -->
 <section id="produk" style="padding: 60px 0; background: #f9fafb;">
     <div class="container" style="max-width: 1200px; margin: 0 auto; padding: 0 20px;">
         <div style="text-align: center; margin-bottom: 40px;">
             <span style="background: #d1fae5; color: #065f46; font-size: 12px; font-weight: 600; padding: 6px 14px; border-radius: 20px; text-transform: uppercase; letter-spacing: 1px;">Toko Medis</span>
             <h2 style="margin-top: 12px; font-size: 32px; color: #1e3a8a; font-weight: bold;">Kebutuhan Alkes & Obat</h2>
-            <p style="margin-top: 12px; font-size: 17px; color: #6b7280;">Menyediakan berbagai kebutuhan medis berkualitas untuk klinik dan praktik Anda.</p>
+            <p style="margin-top: 12px; font-size: 17px; color: #6b7280;">Pesan langsung melalui formulir Purchase Order (PO) resmi kami.</p>
         </div>
 
         <div id="produkContainer" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 24px;">
@@ -623,14 +623,42 @@ fetch('/api/testimonials')
         </div>
 
         <div style="text-align: center; margin-top: 40px;">
-            <a href="https://wa.me/6287706088678?text=Halo%20Admin,%20saya%20mau%20lihat%20katalog%20lengkap%20alkes%20dan%20obat" target="_blank" style="display: inline-block; background: #1e3a8a; color: white; font-weight: bold; padding: 14px 32px; border-radius: 12px; text-decoration: none; box-shadow: 0 4px 12px rgba(0,0,0,0.1); transition: all 0.2s;">
-                📱 Lihat Katalog Lengkap via WhatsApp
+            <a href="https://wa.me/6287706088678?text=Halo%20Admin,%20saya%20mau%20minta%20katalog%20lengkap%20alkes%20dan%20obat" target="_blank" style="display: inline-block; background: #1e3a8a; color: white; font-weight: bold; padding: 14px 32px; border-radius: 12px; text-decoration: none; box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
+                📱 Minta Katalog Lengkap via WhatsApp
             </a>
         </div>
     </div>
 </section>
 
+<!-- MODAL FORM ORDER / PO -->
+<div id="modalPO" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 10000; justify-content: center; align-items: center; padding: 20px;">
+    <div style="background: white; padding: 30px; border-radius: 15px; max-width: 500px; width: 100%; position: relative; max-height: 90vh; overflow-y: auto;">
+        <button onclick="document.getElementById('modalPO').style.display='none'" style="position: absolute; top: 15px; right: 20px; background: none; border: none; font-size: 24px; cursor: pointer; color: #6b7280;">&times;</button>
+        
+        <h3 style="margin-bottom: 20px; color: #1e3a8a; font-size: 22px; font-weight: bold;">📝 Formulir Purchase Order</h3>
+        
+        <div style="background: #eff6ff; padding: 12px; border-radius: 8px; margin-bottom: 20px; border-left: 4px solid #1e3a8a;">
+            <p style="margin: 0; font-size: 14px; color: #1e3a8a;">Produk yang dipesan:</p>
+            <p id="poProdukNama" style="margin: 5px 0 0 0; font-weight: bold; font-size: 16px; color: #111827;">-</p>
+            <p id="poProdukHarga" style="margin: 5px 0 0 0; font-size: 14px; color: #4b5563;">-</p>
+        </div>
+
+        <input type="text" id="poNama" placeholder="Nama Lengkap / Nama Pemesan" style="width: 100%; padding: 12px; margin-bottom: 12px; border: 1px solid #d1d5db; border-radius: 8px; box-sizing: border-box;">
+        <input type="text" id="poKlinik" placeholder="Nama Klinik / Instansi / RS (Opsional)" style="width: 100%; padding: 12px; margin-bottom: 12px; border: 1px solid #d1d5db; border-radius: 8px; box-sizing: border-box;">
+        <input type="number" id="poWA" placeholder="Nomor WhatsApp (628xxx)" style="width: 100%; padding: 12px; margin-bottom: 12px; border: 1px solid #d1d5db; border-radius: 8px; box-sizing: border-box;">
+        <textarea id="poAlamat" placeholder="Alamat Pengiriman Lengkap" rows="3" style="width: 100%; padding: 12px; margin-bottom: 12px; border: 1px solid #d1d5db; border-radius: 8px; box-sizing: border-box;"></textarea>
+        <input type="number" id="poJumlah" placeholder="Jumlah Pesanan" value="1" min="1" style="width: 100%; padding: 12px; margin-bottom: 12px; border: 1px solid #d1d5db; border-radius: 8px; box-sizing: border-box;">
+        <textarea id="poCatatan" placeholder="Catatan tambahan (Opsional)" rows="2" style="width: 100%; padding: 12px; margin-bottom: 20px; border: 1px solid #d1d5db; border-radius: 8px; box-sizing: border-box;"></textarea>
+        
+        <button onclick="kirimPO()" style="width: 100%; background: #059669; color: white; padding: 14px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 16px; transition: background 0.2s;">
+            🚀 Kirim Pesanan via WhatsApp
+        </button>
+    </div>
+</div>
+
 <script>
+let produkAktif = null;
+
 // Load produk dari database
 fetch('/api/products')
     .then(res => res.json())
@@ -649,21 +677,20 @@ fetch('/api/products')
 
         container.innerHTML = data.products.map(p => {
             const style = kategoriStyle[p.kategori] || kategoriStyle['alkes'];
-            const waMessage = encodeURIComponent(`Halo Admin, saya tertarik dengan ${p.nama} (${p.harga})`);
 
             return `
-                <div style="background: white; border-radius: 16px; overflow: hidden; border: 1px solid #e5e7eb; box-shadow: 0 2px 6px rgba(0,0,0,0.05); transition: all 0.3s;">
+                <div style="background: white; border-radius: 16px; overflow: hidden; border: 1px solid #e5e7eb; box-shadow: 0 2px 6px rgba(0,0,0,0.05); transition: all 0.3s; display: flex; flex-direction: column;">
                     ${p.gambar_url 
                         ? `<img src="${p.gambar_url}" alt="${p.nama}" style="width: 100%; height: 160px; object-fit: cover;">` 
                         : `<div style="height: 160px; background: ${style.bg}; display: flex; align-items: center; justify-content: center; font-size: 60px;">${style.icon}</div>`}
-                    <div style="padding: 20px;">
+                    <div style="padding: 20px; flex-grow: 1; display: flex; flex-direction: column;">
                         <span style="font-size: 11px; font-weight: 700; color: ${style.color}; text-transform: uppercase; letter-spacing: 0.5px;">${p.kategori}</span>
                         <h3 style="font-weight: bold; color: #1f2937; margin-top: 6px; font-size: 17px;">${p.nama}</h3>
-                        <p style="color: #6b7280; font-size: 13px; margin-top: 8px; min-height: 40px;">${p.deskripsi || '-'}</p>
+                        <p style="color: #6b7280; font-size: 13px; margin-top: 8px; flex-grow: 1;">${p.deskripsi || '-'}</p>
                         <p style="font-weight: bold; color: #1e3a8a; margin-top: 12px; font-size: 16px;">${p.harga}</p>
-                        <a href="https://wa.me/6287706088678?text=${waMessage}" target="_blank" style="display: block; margin-top: 14px; background: ${style.color}; color: white; text-align: center; padding: 10px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 14px;">
-                            💬 Tanya Harga
-                        </a>
+                        <button onclick="bukaFormPO('${p.nama.replace(/'/g, "\\'")}', '${p.harga.replace(/'/g, "\\'")}')" style="margin-top: 14px; background: ${style.color}; color: white; text-align: center; padding: 10px; border-radius: 8px; border: none; font-weight: 600; font-size: 14px; cursor: pointer; width: 100%;">
+                            📝 Pesan / PO
+                        </button>
                     </div>
                 </div>
             `;
@@ -672,6 +699,48 @@ fetch('/api/products')
     .catch(err => {
         document.getElementById('produkContainer').innerHTML = '<p style="text-align: center; color: #ef4444; grid-column: 1 / -1;">Gagal memuat produk</p>';
     });
+
+// Fungsi Buka Form PO
+function bukaFormPO(nama, harga) {
+    document.getElementById('poProdukNama').innerText = nama;
+    document.getElementById('poProdukHarga').innerText = harga;
+    document.getElementById('modalPO').style.display = 'flex';
+}
+
+// Fungsi Kirim PO ke WA Admin
+function kirimPO() {
+    const nama = document.getElementById('poNama').value;
+    const klinik = document.getElementById('poKlinik').value;
+    const wa = document.getElementById('poWA').value;
+    const alamat = document.getElementById('poAlamat').value;
+    const jumlah = document.getElementById('poJumlah').value;
+    const catatan = document.getElementById('poCatatan').value;
+    const produk = document.getElementById('poProdukNama').innerText;
+    const harga = document.getElementById('poProdukHarga').innerText;
+
+    if(!nama || !wa || !alamat || !jumlah) {
+        alert('Mohon lengkapi Nama, No WA, Alamat, dan Jumlah!');
+        return;
+    }
+
+    const adminWA = '6287706088678'; // GANTI DENGAN NOMOR WA LO
+    
+    let pesan = `*FORMULIR PESANAN / PURCHASE ORDER*\n\n`;
+    pesan += `Halo Admin Medlicensing, saya ingin memesan:\n\n`;
+    pesan += `📦 *Produk:* ${produk}\n`;
+    pesan += `💰 *Harga:* ${harga}\n`;
+    pesan += `🔢 *Jumlah:* ${jumlah}\n\n`;
+    pesan += `*DATA PEMESAN:*\n`;
+    pesan += `👤 *Nama:* ${nama}\n`;
+    if(klinik) pesan += `🏥 *Klinik/Instansi:* ${klinik}\n`;
+    pesan += `📱 *No WA:* ${wa}\n`;
+    pesan += `📍 *Alamat:* ${alamat}\n`;
+    if(catatan) pesan += `📝 *Catatan:* ${catatan}\n\n`;
+    pesan += `Mohon info ketersediaan stok dan total pembayaran. Terima kasih!`;
+
+    window.open(`https://wa.me/${adminWA}?text=${encodeURIComponent(pesan)}`, '_blank');
+    document.getElementById('modalPO').style.display = 'none';
+}
 </script>
 <!-- AKHIR SECTION KATALOG PRODUK -->
   </section>
