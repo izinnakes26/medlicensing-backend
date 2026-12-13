@@ -681,8 +681,8 @@ fetch('/api/products')
             return `
                 <div style="background: white; border-radius: 16px; overflow: hidden; border: 1px solid #e5e7eb; box-shadow: 0 2px 6px rgba(0,0,0,0.05); transition: all 0.3s; display: flex; flex-direction: column;">
                     ${p.gambar_url 
-                        ? `<img src="${p.gambar_url}" alt="${p.nama}" style="width: 100%; height: 160px; object-fit: cover;">` 
-                        : `<div style="height: 160px; background: ${style.bg}; display: flex; align-items: center; justify-content: center; font-size: 60px;">${style.icon}</div>`}
+    				? `<div style="width: 100%; height: 200px; overflow: hidden; background: #f3f4f6;"><img src="${p.gambar_url}" alt="${p.nama}" style="width: 100%; height: 100%; object-fit: contain; object-position: center;"></div>` 
+   					 : `<div style="height: 200px; background: ${style.bg}; display: flex; align-items: center; justify-content: center; font-size: 60px;">${style.icon}</div>`}
                     <div style="padding: 20px; flex-grow: 1; display: flex; flex-direction: column;">
                         <span style="font-size: 11px; font-weight: 700; color: ${style.color}; text-transform: uppercase; letter-spacing: 0.5px;">${p.kategori}</span>
                         <h3 style="font-weight: bold; color: #1f2937; margin-top: 6px; font-size: 17px;">${p.nama}</h3>
