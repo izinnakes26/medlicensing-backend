@@ -557,44 +557,56 @@ header .mobile-toggle {
     </div>
   </section>
 
-  <!-- TESTIMONI -->
-  <section id="testimoni">
+  <!-- TESTIMONI DINAMIS -->
+<section id="testimoni">
     <div class="container">
-      <h2 class="section-title">Dipercaya oleh Ratusan Dokter</h2>
-      <p class="section-sub">Kisah nyata dari rekan sejawat yang telah menyelesaikan perizinan praktik tanpa stres.</p>
-      <div class="testi-grid">
-        <div class="testi-card">
-          <p>"Awalnya bingung banget urus SIP pindah domisili. Tim MedLicensing sangat terstruktur, progres selalu diupdate, dan STR-SIP saya terbit dalam 16 hari kerja."</p>
-          <div class="testi-author">
-            <div class="avatar">DR</div>
-            <div class="author-info">
-              <div>dr. Rina Amelia</div>
-              <small>Dokter Umum, Surabaya</small>
-            </div>
-          </div>
+        <h2 class="section-title">Apa Kata Klien Kami?</h2>
+        <p class="section-sub">Kepuasan tenaga kesehatan adalah prioritas utama kami.</p>
+        
+        <div id="testimoniContainer" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin-top: 30px;">
+            <p style="text-align: center; color: #6b7280; grid-column: 1 / -1;">Memuat testimoni...</p>
         </div>
-        <div class="testi-card">
-          <p>"Saya buka klinik kecil di pinggiran kota. Urus izinnya ternyata rumit, tapi paket klinik mereka sangat worth it. Semua legal, aman, dan saya bisa fokus ke pasien."</p>
-          <div class="testi-author">
-            <div class="avatar">DA</div>
-            <div class="author-info">
-              <div>dr. Andi Pratama, Sp.PD</div>
-              <small>Spesialis Penyakit Dalam, Bandung</small>
-            </div>
-          </div>
-        </div>
-        <div class="testi-card">
-          <p>"Respons cepat, dokumen dijaga kerahasiaannya, dan tidak ada biaya siluman. Recommended banget untuk dokter yang sibuk praktik."</p>
-          <div class="testi-author">
-            <div class="avatar">LS</div>
-            <div class="author-info">
-              <div>dr. Lia Safitri</div>
-              <small>Dokter Gigi, Jakarta Selatan</small>
-            </div>
-          </div>
-        </div>
-      </div>
     </div>
+</section>
+
+<script>
+// Load testimoni dari database
+fetch('/api/testimonials')
+    .then(res => res.json())
+    .then(data => {
+        const container = document.getElementById('testimoniContainer');
+        if(!data.success || data.testimonials.length === 0) {
+            container.innerHTML = '<p style="text-align: center; color: #6b7280; grid-column: 1 / -1;">Belum ada testimoni. Jadilah klien pertama kami!</p>';
+            return;
+        }
+        
+        const colors = ['#1e3a8a', '#1e40af', '#1d4ed8', '#2563eb'];
+        
+        container.innerHTML = data.testimonials.map((t, i) => {
+            const inisial = t.nama.split(' ').map(n => n[0]).join('').substring(0,2).toUpperCase();
+            const stars = '⭐'.repeat(t.rating);
+            const warna = colors[i % colors.length];
+            
+            return `
+                <div style="background: #f9fafb; padding: 24px; border-radius: 16px; border: 1px solid #e5e7eb; box-shadow: 0 2px 4px rgba(0,0,0,0.05); transition: all 0.3s;">
+                    <div style="font-size: 18px; margin-bottom: 16px;">${stars}</div>
+                    <p style="color: #4b5563; margin-bottom: 24px; font-style: italic;">"${t.pesan}"</p>
+                    <div style="display: flex; align-items: center;">
+                        <div style="width: 40px; height: 40px; background: ${warna}; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold;">${inisial}</div>
+                        <div style="margin-left: 12px;">
+                            <p style="font-weight: bold; color: #1f2937; margin: 0;">${t.nama}</p>
+                            <p style="font-size: 12px; color: #6b7280; margin: 0;">${t.profesi || 'Klien'}</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    })
+    .catch(err => {
+        document.getElementById('testimoniContainer').innerHTML = '<p style="text-align: center; color: #ef4444; grid-column: 1 / -1;">Gagal memuat testimoni</p>';
+    });
+</script>
+<!-- AKHIR TESTIMONI DINAMIS -->
   </section>
 
   <!-- FAQ -->
