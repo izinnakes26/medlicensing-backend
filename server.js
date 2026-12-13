@@ -7,7 +7,7 @@ const paymentRoutes = require('./routes/payment');
 const dashboardRoutes = require('./routes/dashboard');
 const db = require('./config/database');
 const authRoutes = require('./routes/auth');
-
+const testimonialRoutes = require('./routes/testimonials');
 const app = express();
 
 // ===== KONFIGURASI STATIC FILES =====
@@ -23,7 +23,7 @@ app.use('/api/auth', authRoutes);           // ← TAMBAH INI!
 app.use('/api/leads', leadsRoutes);
 app.use('/api/payment', paymentRoutes);
 app.use('/api/dashboard', dashboardRoutes);
-
+app.use('/api/testimonials', testimonialRoutes);
 // ===== ENDPOINT TEST ENV (BUAT CEK .env) =====
 app.get('/api/test-env', (req, res) => {
   res.json({
