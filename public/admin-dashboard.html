@@ -255,6 +255,147 @@ observer.observe(testimoniModal, {attributes: true});
 <!-- ========================================== -->
 <!-- AKHIR FITUR KELOLA TESTIMONI -->
 <!-- ========================================== -->
+
+  <!-- ========================================== -->
+<!-- FITUR KELOLA PRODUK ALKES & OBAT -->
+<!-- ========================================== -->
+
+<!-- Tombol Floating -->
+<div style="position: fixed; bottom: 160px; right: 20px; z-index: 9999;">
+    <button onclick="document.getElementById('produkModal').style.display='flex'" style="background: #059669; color: white; padding: 15px 25px; border-radius: 50px; border: none; font-weight: bold; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.3); font-size: 16px;">
+        🏥 Kelola Produk
+    </button>
+</div>
+
+<!-- Modal Kelola Produk -->
+<div id="produkModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 10000; justify-content: center; align-items: center;">
+    <div style="background: white; padding: 30px; border-radius: 15px; max-width: 800px; width: 90%; position: relative; max-height: 90vh; overflow-y: auto;">
+        <button onclick="document.getElementById('produkModal').style.display='none'" style="position: absolute; top: 10px; right: 15px; background: none; border: none; font-size: 24px; cursor: pointer;">&times;</button>
+        
+        <h2 style="margin-bottom: 20px; color: #1e3a8a;">🏥 Kelola Produk Alkes & Obat</h2>
+        
+        <!-- Form Tambah Produk -->
+        <div style="background: #f3f4f6; padding: 20px; border-radius: 10px; margin-bottom: 20px;">
+            <h3 style="margin-bottom: 15px; color: #374151;">➕ Tambah Produk Baru</h3>
+            <input type="text" id="prodNama" placeholder="Nama Produk (contoh: Tensimeter Digital)" style="width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box;">
+            <select id="prodKategori" style="width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box;">
+                <option value="alkes">Alat Kesehatan (Alkes)</option>
+                <option value="obat">Obat-obatan</option>
+                <option value="apd">APD & Higiene</option>
+            </select>
+            <textarea id="prodDeskripsi" placeholder="Deskripsi produk..." rows="2" style="width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box;"></textarea>
+            <input type="text" id="prodHarga" placeholder="Harga (contoh: Rp 1.500.000 atau Hubungi Kami)" style="width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box;">
+            <input type="text" id="prodGambar" placeholder="URL Gambar (opsional, bisa kosong)" style="width: 100%; padding: 10px; margin-bottom: 15px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box;">
+            <button onclick="tambahProduk()" style="width: 100%; background: #059669; color: white; padding: 12px; border: none; border-radius: 5px; font-weight: bold; cursor: pointer; font-size: 16px;">
+                Tambah Produk
+            </button>
+        </div>
+        
+        <!-- Daftar Produk -->
+        <h3 style="margin-bottom: 15px; color: #374151;">📋 Daftar Produk</h3>
+        <div id="produkList" style="max-height: 300px; overflow-y: auto;"></div>
+    </div>
+</div>
+
+<script>
+// Load produk saat modal dibuka
+function loadProduk() {
+    fetch('/api/products/all')
+        .then(res => res.json())
+        .then(data => {
+            if(data.success) {
+                const list = document.getElementById('produkList');
+                if(data.products.length === 0) {
+                    list.innerHTML = '<p style="text-align:center; color:#9ca3af; padding:20px;">Belum ada produk</p>';
+                    return;
+                }
+                list.innerHTML = data.products.map(p => `
+                    <div style="background: ${p.status === 'active' ? '#f0fdf4' : '#fee2e2'}; padding: 15px; border-radius: 8px; margin-bottom: 10px; border-left: 4px solid ${p.status === 'active' ? '#22c55e' : '#ef4444'};">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                            <strong>${p.nama}</strong>
+                            <span style="background:${p.status === 'active' ? '#22c55e' : '#ef4444'}; color:white; padding:3px 10px; border-radius:12px; font-size:12px;">${p.status}</span>
+                        </div>
+                        <p style="color:#6b7280; font-size:13px; margin-bottom:5px;">${p.kategori.toUpperCase()} | ${p.harga}</p>
+                        <p style="color:#4b5563; font-size:13px; margin-bottom:10px;">${p.deskripsi || '-'}</p>
+                        <div style="display:flex; gap:8px;">
+                            ${p.status !== 'active' ? `<button onclick="updateProdukStatus(${p.id}, 'active')" style="background:#22c55e; color:white; border:none; padding:6px 12px; border-radius:5px; cursor:pointer; font-size:12px;">✓ Aktifkan</button>` : ''}
+                            ${p.status !== 'inactive' ? `<button onclick="updateProdukStatus(${p.id}, 'inactive')" style="background:#f59e0b; color:white; border:none; padding:6px 12px; border-radius:5px; cursor:pointer; font-size:12px;">↩ Nonaktif</button>` : ''}
+                            <button onclick="hapusProduk(${p.id})" style="background:#ef4444; color:white; border:none; padding:6px 12px; border-radius:5px; cursor:pointer; font-size:12px;">🗑 Hapus</button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+        });
+}
+
+function tambahProduk() {
+    const nama = document.getElementById('prodNama').value;
+    const kategori = document.getElementById('prodKategori').value;
+    const deskripsi = document.getElementById('prodDeskripsi').value;
+    const harga = document.getElementById('prodHarga').value;
+    const gambar_url = document.getElementById('prodGambar').value;
+    
+    if(!nama || !harga) { alert('Nama dan Harga wajib diisi!'); return; }
+    
+    fetch('/api/products', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({nama, kategori, deskripsi, harga, gambar_url})
+    })
+    .then(res => res.json())
+    .then(data => {
+        if(data.success) {
+            alert('Produk berhasil ditambahkan!');
+            document.getElementById('prodNama').value = '';
+            document.getElementById('prodDeskripsi').value = '';
+            document.getElementById('prodHarga').value = '';
+            document.getElementById('prodGambar').value = '';
+            loadProduk();
+        } else {
+            alert('Gagal: ' + data.message);
+        }
+    });
+}
+
+function updateProdukStatus(id, status) {
+    fetch(`/api/products/${id}`, {
+        method: 'PUT',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({status})
+    })
+    .then(res => res.json())
+    .then(data => {
+        if(data.success) {
+            loadProduk();
+        } else {
+            alert('Gagal update status');
+        }
+    });
+}
+
+function hapusProduk(id) {
+    if(!confirm('Yakin hapus produk ini?')) return;
+    fetch(`/api/products/${id}`, {method: 'DELETE'})
+    .then(res => res.json())
+    .then(data => {
+        if(data.success) loadProduk();
+    });
+}
+
+// Auto-load saat modal dibuka
+const produkModal = document.getElementById('produkModal');
+const observerProduk = new MutationObserver(mutations => {
+    mutations.forEach(mutation => {
+        if(mutation.attributeName === 'style' && produkModal.style.display === 'flex') {
+            loadProduk();
+        }
+    });
+});
+observerProduk.observe(produkModal, {attributes: true});
+</script>
+<!-- ========================================== -->
+<!-- AKHIR FITUR KELOLA PRODUK -->
+<!-- ========================================== -->
 <body>
 
   <aside class="sidebar">
