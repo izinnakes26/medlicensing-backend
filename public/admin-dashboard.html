@@ -117,6 +117,144 @@
     }
   </style>
 </head>
+
+  <!-- ========================================== -->
+<!-- FITUR KELOLA TESTIMONI -->
+<!-- ========================================== -->
+
+<!-- Tombol Floating -->
+<div style="position: fixed; bottom: 90px; right: 20px; z-index: 9999;">
+    <button onclick="document.getElementById('testimoniModal').style.display='flex'" style="background: #7c3aed; color: white; padding: 15px 25px; border-radius: 50px; border: none; font-weight: bold; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.3); font-size: 16px;">
+        ⭐ Kelola Testimoni
+    </button>
+</div>
+
+<!-- Modal Kelola Testimoni -->
+<div id="testimoniModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 10000; justify-content: center; align-items: center;">
+    <div style="background: white; padding: 30px; border-radius: 15px; max-width: 700px; width: 90%; position: relative; max-height: 90vh; overflow-y: auto;">
+        <button onclick="document.getElementById('testimoniModal').style.display='none'" style="position: absolute; top: 10px; right: 15px; background: none; border: none; font-size: 24px; cursor: pointer;">&times;</button>
+        
+        <h2 style="margin-bottom: 20px; color: #1e3a8a;">⭐ Kelola Testimoni</h2>
+        
+        <!-- Form Tambah Testimoni -->
+        <div style="background: #f3f4f6; padding: 20px; border-radius: 10px; margin-bottom: 20px;">
+            <h3 style="margin-bottom: 15px; color: #374151;">➕ Tambah Testimoni Baru</h3>
+            <input type="text" id="testNama" placeholder="Nama Klien" style="width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box;">
+            <input type="text" id="testProfesi" placeholder="Profesi (contoh: dr. Umum)" style="width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box;">
+            <textarea id="testPesan" placeholder="Isi testimoni..." rows="3" style="width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box;"></textarea>
+            <select id="testRating" style="width: 100%; padding: 10px; margin-bottom: 15px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box;">
+                <option value="5">⭐⭐⭐⭐⭐ (5 Bintang)</option>
+                <option value="4">⭐⭐⭐⭐ (4 Bintang)</option>
+                <option value="3">⭐⭐⭐ (3 Bintang)</option>
+            </select>
+            <button onclick="tambahTestimoni()" style="width: 100%; background: #7c3aed; color: white; padding: 12px; border: none; border-radius: 5px; font-weight: bold; cursor: pointer; font-size: 16px;">
+                Tambah Testimoni
+            </button>
+        </div>
+        
+        <!-- Daftar Testimoni -->
+        <h3 style="margin-bottom: 15px; color: #374151;">📋 Daftar Testimoni</h3>
+        <div id="testimoniList" style="max-height: 300px; overflow-y: auto;"></div>
+    </div>
+</div>
+
+<script>
+// Load testimoni saat modal dibuka
+function loadTestimoni() {
+    fetch('/api/testimonials/all')
+        .then(res => res.json())
+        .then(data => {
+            if(data.success) {
+                const list = document.getElementById('testimoniList');
+                if(data.testimonials.length === 0) {
+                    list.innerHTML = '<p style="text-align:center; color:#9ca3af; padding:20px;">Belum ada testimoni</p>';
+                    return;
+                }
+                list.innerHTML = data.testimonials.map(t => `
+                    <div style="background: ${t.status === 'approved' ? '#f0fdf4' : '#fef3c7'}; padding: 15px; border-radius: 8px; margin-bottom: 10px; border-left: 4px solid ${t.status === 'approved' ? '#22c55e' : '#f59e0b'};">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                            <strong>${t.nama}</strong>
+                            <span style="background:${t.status === 'approved' ? '#22c55e' : '#f59e0b'}; color:white; padding:3px 10px; border-radius:12px; font-size:12px;">${t.status}</span>
+                        </div>
+                        <p style="color:#6b7280; font-size:13px; margin-bottom:8px;">${t.profesi} | ${'⭐'.repeat(t.rating)}</p>
+                        <p style="font-style:italic; color:#374151; margin-bottom:10px;">"${t.pesan}"</p>
+                        <div style="display:flex; gap:8px;">
+                            ${t.status !== 'approved' ? `<button onclick="updateStatus(${t.id}, 'approved')" style="background:#22c55e; color:white; border:none; padding:6px 12px; border-radius:5px; cursor:pointer; font-size:12px;">✓ Approve</button>` : ''}
+                            ${t.status !== 'pending' ? `<button onclick="updateStatus(${t.id}, 'pending')" style="background:#f59e0b; color:white; border:none; padding:6px 12px; border-radius:5px; cursor:pointer; font-size:12px;">↩ Pending</button>` : ''}
+                            <button onclick="hapusTestimoni(${t.id})" style="background:#ef4444; color:white; border:none; padding:6px 12px; border-radius:5px; cursor:pointer; font-size:12px;">🗑 Hapus</button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+        });
+}
+
+function tambahTestimoni() {
+    const nama = document.getElementById('testNama').value;
+    const profesi = document.getElementById('testProfesi').value;
+    const pesan = document.getElementById('testPesan').value;
+    const rating = document.getElementById('testRating').value;
+    
+    if(!nama || !pesan) { alert('Nama dan Pesan wajib diisi!'); return; }
+    
+    fetch('/api/testimonials', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({nama, profesi, pesan, rating: parseInt(rating)})
+    })
+    .then(res => res.json())
+    .then(data => {
+        if(data.success) {
+            alert('Testimoni berhasil ditambahkan!');
+            document.getElementById('testNama').value = '';
+            document.getElementById('testProfesi').value = '';
+            document.getElementById('testPesan').value = '';
+            loadTestimoni();
+        } else {
+            alert('Gagal: ' + data.message);
+        }
+    });
+}
+
+function updateStatus(id, status) {
+    fetch(`/api/testimonials/${id}/status`, {
+        method: 'PUT',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({status})
+    })
+    .then(res => res.json())
+    .then(data => {
+        if(data.success) {
+            loadTestimoni();
+        } else {
+            alert('Gagal update status');
+        }
+    });
+}
+
+function hapusTestimoni(id) {
+    if(!confirm('Yakin hapus testimoni ini?')) return;
+    fetch(`/api/testimonials/${id}`, {method: 'DELETE'})
+    .then(res => res.json())
+    .then(data => {
+        if(data.success) loadTestimoni();
+    });
+}
+
+// Auto-load saat modal dibuka
+const testimoniModal = document.getElementById('testimoniModal');
+const observer = new MutationObserver(mutations => {
+    mutations.forEach(mutation => {
+        if(mutation.attributeName === 'style' && testimoniModal.style.display === 'flex') {
+            loadTestimoni();
+        }
+    });
+});
+observer.observe(testimoniModal, {attributes: true});
+</script>
+<!-- ========================================== -->
+<!-- AKHIR FITUR KELOLA TESTIMONI -->
+<!-- ========================================== -->
 <body>
 
   <aside class="sidebar">
