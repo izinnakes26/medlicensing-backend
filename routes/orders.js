@@ -39,7 +39,7 @@ router.post('/', async (req, res) => {
     }
 
     const waKlien = formatNomor(wa);
-    const ADMIN_WA = process.env.ADMIN_WA || '6287706088678'; // nomor lo
+    const ADMIN_WA = process.env.ADMIN_WA || '6281229098655'; // nomor lo
 
     try {
         // 1. SIMPAN KE DATABASE
