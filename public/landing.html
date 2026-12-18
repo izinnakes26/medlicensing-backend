@@ -645,7 +645,7 @@ fetch('/api/testimonials')
 
         <input type="text" id="poNama" placeholder="Nama Lengkap / Nama Pemesan" style="width: 100%; padding: 12px; margin-bottom: 12px; border: 1px solid #d1d5db; border-radius: 8px; box-sizing: border-box;">
         <input type="text" id="poKlinik" placeholder="Nama Klinik / Instansi / RS (Opsional)" style="width: 100%; padding: 12px; margin-bottom: 12px; border: 1px solid #d1d5db; border-radius: 8px; box-sizing: border-box;">
-        <input type="number" id="poWA" placeholder="Nomor WhatsApp (628xxx)" style="width: 100%; padding: 12px; margin-bottom: 12px; border: 1px solid #d1d5db; border-radius: 8px; box-sizing: border-box;">
+        <input type="tel" id="poWA" placeholder="Nomor WhatsApp (08xxx / 628xxx)" style="width: 100%; padding: 12px; margin-bottom: 12px; border: 1px solid #d1d5db; border-radius: 8px; box-sizing: border-box;"> placeholder="Nomor WhatsApp (628xxx)" style="width: 100%; padding: 12px; margin-bottom: 12px; border: 1px solid #d1d5db; border-radius: 8px; box-sizing: border-box;">
         <textarea id="poAlamat" placeholder="Alamat Pengiriman Lengkap" rows="3" style="width: 100%; padding: 12px; margin-bottom: 12px; border: 1px solid #d1d5db; border-radius: 8px; box-sizing: border-box;"></textarea>
         <input type="number" id="poJumlah" placeholder="Jumlah Pesanan" value="1" min="1" style="width: 100%; padding: 12px; margin-bottom: 12px; border: 1px solid #d1d5db; border-radius: 8px; box-sizing: border-box;">
         <textarea id="poCatatan" placeholder="Catatan tambahan (Opsional)" rows="2" style="width: 100%; padding: 12px; margin-bottom: 20px; border: 1px solid #d1d5db; border-radius: 8px; box-sizing: border-box;"></textarea>
@@ -707,24 +707,32 @@ function bukaFormPO(nama, harga) {
     document.getElementById('modalPO').style.display = 'flex';
 }
 
-// Fungsi Kirim PO ke WA Admin
 function kirimPO() {
-    const nama = document.getElementById('poNama').value;
-    const klinik = document.getElementById('poKlinik').value;
-    const wa = document.getElementById('poWA').value;
-    const alamat = document.getElementById('poAlamat').value;
-    const jumlah = document.getElementById('poJumlah').value;
-    const catatan = document.getElementById('poCatatan').value;
+    const nama = document.getElementById('poNama').value.trim();
+    const klinik = document.getElementById('poKlinik').value.trim();
+    const waRaw = document.getElementById('poWA').value.trim();
+    const alamat = document.getElementById('poAlamat').value.trim();
+    const jumlah = document.getElementById('poJumlah').value.trim();
+    const catatan = document.getElementById('poCatatan').value.trim();
     const produk = document.getElementById('poProdukNama').innerText;
     const harga = document.getElementById('poProdukHarga').innerText;
 
-    if(!nama || !wa || !alamat || !jumlah) {
+    if(!nama || !waRaw || !alamat || !jumlah) {
         alert('Mohon lengkapi Nama, No WA, Alamat, dan Jumlah!');
         return;
     }
 
-    const adminWA = '6287706088678'; // GANTI DENGAN NOMOR WA LO
-    
+    // Format nomor utk LINK wa.me (buang semua non-angka, pastikan awalan 62)
+    let digits = waRaw.replace(/\D/g, ''); // ambil angka saja: 0812... -> 0812...
+    if(digits.startsWith('0')) {
+        digits = '62' + digits.substring(1);   // 081229098668 -> 6281229098668
+    } else if(!digits.startsWith('62')) {
+        digits = '62' + digits;                 // 81229098668 -> 6281229098668
+    }
+
+    const adminWA = '6281229098655'; // GANTI NOMOR WA ADMIN LO
+
+    // Di PESAN, tampilkan nomor APA ADANYA seperti yang klien ketik (biar gak "hilang 0")
     let pesan = `*FORMULIR PESANAN / PURCHASE ORDER*\n\n`;
     pesan += `Halo Admin Medlicensing, saya ingin memesan:\n\n`;
     pesan += `📦 *Produk:* ${produk}\n`;
@@ -733,7 +741,7 @@ function kirimPO() {
     pesan += `*DATA PEMESAN:*\n`;
     pesan += `👤 *Nama:* ${nama}\n`;
     if(klinik) pesan += `🏥 *Klinik/Instansi:* ${klinik}\n`;
-    pesan += `📱 *No WA:* ${wa}\n`;
+    pesan += `📱 *No WA:* ${waRaw}\n`;          // <-- tampil persis input klien
     pesan += `📍 *Alamat:* ${alamat}\n`;
     if(catatan) pesan += `📝 *Catatan:* ${catatan}\n\n`;
     pesan += `Mohon info ketersediaan stok dan total pembayaran. Terima kasih!`;
