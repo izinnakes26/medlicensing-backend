@@ -630,7 +630,7 @@ fetch('/api/testimonials')
     </div>
 </section>
 
-<!-- MODAL FORM ORDER / PO -->
+<!-- MODAL FORM ORDER / PO (VERSI FIX) -->
 <div id="modalPO" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 10000; justify-content: center; align-items: center; padding: 20px;">
     <div style="background: white; padding: 30px; border-radius: 15px; max-width: 500px; width: 100%; position: relative; max-height: 90vh; overflow-y: auto;">
         <button onclick="document.getElementById('modalPO').style.display='none'" style="position: absolute; top: 15px; right: 20px; background: none; border: none; font-size: 24px; cursor: pointer; color: #6b7280;">&times;</button>
@@ -645,7 +645,7 @@ fetch('/api/testimonials')
 
         <input type="text" id="poNama" placeholder="Nama Lengkap / Nama Pemesan" style="width: 100%; padding: 12px; margin-bottom: 12px; border: 1px solid #d1d5db; border-radius: 8px; box-sizing: border-box;">
         <input type="text" id="poKlinik" placeholder="Nama Klinik / Instansi / RS (Opsional)" style="width: 100%; padding: 12px; margin-bottom: 12px; border: 1px solid #d1d5db; border-radius: 8px; box-sizing: border-box;">
-        <input type="tel" id="poWA" placeholder="Nomor WhatsApp (08xxx / 628xxx)" style="width: 100%; padding: 12px; margin-bottom: 12px; border: 1px solid #d1d5db; border-radius: 8px; box-sizing: border-box;"> placeholder="Nomor WhatsApp (628xxx)" style="width: 100%; padding: 12px; margin-bottom: 12px; border: 1px solid #d1d5db; border-radius: 8px; box-sizing: border-box;">
+        <input type="tel" id="poWA" placeholder="Nomor WhatsApp (08xxx / 628xxx)" style="width: 100%; padding: 12px; margin-bottom: 12px; border: 1px solid #d1d5db; border-radius: 8px; box-sizing: border-box;">
         <textarea id="poAlamat" placeholder="Alamat Pengiriman Lengkap" rows="3" style="width: 100%; padding: 12px; margin-bottom: 12px; border: 1px solid #d1d5db; border-radius: 8px; box-sizing: border-box;"></textarea>
         <input type="number" id="poJumlah" placeholder="Jumlah Pesanan" value="1" min="1" style="width: 100%; padding: 12px; margin-bottom: 12px; border: 1px solid #d1d5db; border-radius: 8px; box-sizing: border-box;">
         <textarea id="poCatatan" placeholder="Catatan tambahan (Opsional)" rows="2" style="width: 100%; padding: 12px; margin-bottom: 20px; border: 1px solid #d1d5db; border-radius: 8px; box-sizing: border-box;"></textarea>
@@ -655,6 +655,7 @@ fetch('/api/testimonials')
         </button>
     </div>
 </div>
+<!-- AKHIR MODAL FORM ORDER / PO -->
 
 <script>
 let produkAktif = null;
