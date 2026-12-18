@@ -711,44 +711,43 @@ function bukaFormPO(nama, harga) {
 function kirimPO() {
     const nama = document.getElementById('poNama').value.trim();
     const klinik = document.getElementById('poKlinik').value.trim();
-    const waRaw = document.getElementById('poWA').value.trim();
+    const wa = document.getElementById('poWA').value.trim();
     const alamat = document.getElementById('poAlamat').value.trim();
     const jumlah = document.getElementById('poJumlah').value.trim();
     const catatan = document.getElementById('poCatatan').value.trim();
     const produk = document.getElementById('poProdukNama').innerText;
     const harga = document.getElementById('poProdukHarga').innerText;
 
-    if(!nama || !waRaw || !alamat || !jumlah) {
+    if(!nama || !wa || !alamat || !jumlah) {
         alert('Mohon lengkapi Nama, No WA, Alamat, dan Jumlah!');
         return;
     }
 
-    // Format nomor utk LINK wa.me (buang semua non-angka, pastikan awalan 62)
-    let digits = waRaw.replace(/\D/g, ''); // ambil angka saja: 0812... -> 0812...
-    if(digits.startsWith('0')) {
-        digits = '62' + digits.substring(1);   // 081229098668 -> 6281229098668
-    } else if(!digits.startsWith('62')) {
-        digits = '62' + digits;                 // 81229098668 -> 6281229098668
-    }
-
-    const adminWA = '6281229098655'; // GANTI NOMOR WA ADMIN LO
-
-    // Di PESAN, tampilkan nomor APA ADANYA seperti yang klien ketik (biar gak "hilang 0")
-    let pesan = `*FORMULIR PESANAN / PURCHASE ORDER*\n\n`;
-    pesan += `Halo Admin Medlicensing, saya ingin memesan:\n\n`;
-    pesan += `📦 *Produk:* ${produk}\n`;
-    pesan += `💰 *Harga:* ${harga}\n`;
-    pesan += `🔢 *Jumlah:* ${jumlah}\n\n`;
-    pesan += `*DATA PEMESAN:*\n`;
-    pesan += `👤 *Nama:* ${nama}\n`;
-    if(klinik) pesan += `🏥 *Klinik/Instansi:* ${klinik}\n`;
-    pesan += `📱 *No WA:* ${waRaw}\n`;          // <-- tampil persis input klien
-    pesan += `📍 *Alamat:* ${alamat}\n`;
-    if(catatan) pesan += `📝 *Catatan:* ${catatan}\n\n`;
-    pesan += `Mohon info ketersediaan stok dan total pembayaran. Terima kasih!`;
-
-    window.open(`https://wa.me/${adminWA}?text=${encodeURIComponent(pesan)}`, '_blank');
-    document.getElementById('modalPO').style.display = 'none';
+    // Kirim ke backend -> Fonnte handle notif admin + konfirmasi klien
+    fetch('/api/orders', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ nama, klinik, wa, alamat, jumlah, catatan, produk, harga })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if(data.success) {
+            alert('✅ Pesanan terkirim!\n\nCek WA Anda untuk konfirmasi dari Medlicensing. Admin kami akan segera menghubungi.');
+            // Reset form
+            document.getElementById('poNama').value = '';
+            document.getElementById('poKlinik').value = '';
+            document.getElementById('poWA').value = '';
+            document.getElementById('poAlamat').value = '';
+            document.getElementById('poJumlah').value = '1';
+            document.getElementById('poCatatan').value = '';
+            document.getElementById('modalPO').style.display = 'none';
+        } else {
+            alert('❌ Gagal: ' + (data.message || 'Coba lagi'));
+        }
+    })
+    .catch(err => {
+        alert('❌ Error koneksi: ' + err);
+    });
 }
 </script>
 <!-- AKHIR SECTION KATALOG PRODUK -->
