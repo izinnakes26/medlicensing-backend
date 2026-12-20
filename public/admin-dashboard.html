@@ -880,10 +880,10 @@ observerProduk.observe(produkModal, {attributes: true});
         <!-- PILIH MODE -->
         <div style="display:flex; gap:10px; margin-bottom:18px;">
             <label id="lblModeJasa" style="flex:1; padding:12px; border:2px solid #2563eb; border-radius:8px; text-align:center; cursor:pointer; font-weight:600; color:#2563eb; background:#eff6ff;">
-                <input type="radio" name="invMode" value="jasa" checked style="margin-right:5px;"> 📄 Jasa Perizinan
+                <input type="radio" name="invMode" value="jasa" checked onchange="toggleInvoiceMode()" style="margin-right:5px;"> 📄 Jasa Perizinan
             </label>
             <label id="lblModeProduk" style="flex:1; padding:12px; border:2px solid #ddd; border-radius:8px; text-align:center; cursor:pointer; font-weight:600; color:#6b7280;">
-                <input type="radio" name="invMode" value="produk" style="margin-right:5px;"> 🏥 Produk Alkes/Obat
+                <input type="radio" name="invMode" value="produk" onchange="toggleInvoiceMode()" style="margin-right:5px;"> 🏥 Produk Alkes/Obat
             </label>
         </div>
 
@@ -937,7 +937,6 @@ observerProduk.observe(produkModal, {attributes: true});
 <!-- AKHIR INVOICE FORM -->
 
 <script>
-// ===== BUKA MODAL + LOAD PRODUK =====
 function bukaInvoiceForm() {
     document.getElementById('invoiceForm').style.display = 'flex';
     loadInvoiceProducts();
@@ -945,7 +944,7 @@ function bukaInvoiceForm() {
 
 function loadInvoiceProducts() {
     const sel = document.getElementById('invProduk');
-    if (sel.options.length > 1) return; // udah ke-load
+    if (!sel || sel.options.length > 1) return;
     fetch('/api/products')
         .then(r => r.json())
         .then(d => {
@@ -953,40 +952,29 @@ function loadInvoiceProducts() {
                 sel.innerHTML = '<option value="">-- Pilih Produk --</option>' +
                     d.products.map(p => {
                         const num = parseInt(String(p.harga).replace(/[^0-9]/g, '')) || 0;
-                        return `<option value="${p.nama.replace(/"/g,'')}" data-harga="${num}">${p.nama} — ${p.harga}</option>`;
+                        return '<option value="' + p.nama.replace(/"/g,'') + '" data-harga="' + num + '">' + p.nama + ' — ' + p.harga + '</option>';
                     }).join('');
             }
         });
 }
 
-// ===== TOGGLE MODE =====
-document.querySelectorAll('input[name="invMode"]').forEach(r => {
-    r.addEventListener('change', function() {
-        const produk = this.value === 'produk';
-        document.getElementById('sectionJasa').style.display = produk ? 'none' : 'block';
-        document.getElementById('sectionProduk').style.display = produk ? 'block' : 'none';
-        document.getElementById('lblModeJasa').style.borderColor = produk ? '#ddd' : '#2563eb';
-        document.getElementById('lblModeJasa').style.color = produk ? '#6b7280' : '#2563eb';
-        document.getElementById('lblModeJasa').style.background = produk ? '#fff' : '#eff6ff';
-        document.getElementById('lblModeProduk').style.borderColor = produk ? '#16a34a' : '#ddd';
-        document.getElementById('lblModeProduk').style.color = produk ? '#166534' : '#6b7280';
-        document.getElementById('lblModeProduk').style.background = produk ? '#f0fdf4' : '#fff';
-    });
-});
+function toggleInvoiceMode() {
+    const mode = document.querySelector('input[name="invMode"]:checked').value;
+    const produk = mode === 'produk';
+    document.getElementById('sectionJasa').style.display = produk ? 'none' : 'block';
+    document.getElementById('sectionProduk').style.display = produk ? 'block' : 'none';
+}
 
-// ===== HITUNG TOTAL PRODUK =====
 function hitungTotalProduk() {
     const sel = document.getElementById('invProduk');
     const opt = sel.options[sel.selectedIndex];
-    const unit = opt ? parseInt(opt.dataset.harga) || 0 : 0;
+    const unit = opt ? (parseInt(opt.dataset.harga) || 0) : 0;
     const qty = parseInt(document.getElementById('invQty').value) || 1;
-    const total = unit * qty;
     const fmt = n => 'Rp ' + n.toLocaleString('id-ID');
     document.getElementById('invUnit').textContent = fmt(unit);
-    document.getElementById('invTotal').textContent = fmt(total);
+    document.getElementById('invTotal').textContent = fmt(unit * qty);
 }
 
-// ===== FORMAT NOMOR WA (BUANG 0 DEPAN -> 62) =====
 function formatWA(raw) {
     let d = String(raw).replace(/\D/g, '');
     if (d.startsWith('0')) d = '62' + d.substring(1);
@@ -994,18 +982,14 @@ function formatWA(raw) {
     return d;
 }
 
-// ===== KIRIM INVOICE =====
 function kirimInvoice() {
     const mode = document.querySelector('input[name="invMode"]:checked').value;
     const nama = document.getElementById('invNama').value.trim();
     const waRaw = document.getElementById('invWA').value.trim();
     const status = document.querySelector('input[name="invStatus"]:checked').value;
-
     if (!nama || !waRaw) { alert('Isi Nama Client & Nomor WA!'); return; }
 
-    let layanan, harga;
-    let qty = 1, unit = 0;
-
+    let layanan, harga, qty = 1, unit = 0;
     if (mode === 'produk') {
         const sel = document.getElementById('invProduk');
         const opt = sel.options[sel.selectedIndex];
@@ -1019,45 +1003,25 @@ function kirimInvoice() {
         harga = parseInt(document.getElementById('invHarga').value);
         if (!layanan || !harga) { alert('Pilih layanan & isi nominal!'); return; }
     }
-
     if (harga <= 0) { alert('Nominal harus lebih dari 0!'); return; }
 
     const waClient = formatWA(waRaw);
-    const hargaFormat = new Intl.NumberFormat('id-ID').format(harga);
-    const baseUrl = window.location.origin + '/invoice.html';
-    const linkInvoice = `${baseUrl}?name=${encodeURIComponent(nama)}&service=${encodeURIComponent(layanan)}&price=${harga}&status=${encodeURIComponent(status)}`;
+    const hf = new Intl.NumberFormat('id-ID').format(harga);
+    const link = window.location.origin + '/invoice.html?name=' + encodeURIComponent(nama) + '&service=' + encodeURIComponent(layanan) + '&price=' + harga + '&status=' + encodeURIComponent(status);
 
-    let pesan = `Yth. ${nama},\n\n`;
-    pesan += (mode === 'produk')
-        ? `Invoice Penjualan Produk Medis:\n\n`
-        : `Invoice pembayaran untuk layanan *${layanan}* sebesar *Rp ${hargaFormat}*.\n\n`;
-
+    let pesan = 'Yth. ' + nama + ',\n\n';
     if (mode === 'produk') {
-        pesan += `📦 Produk: ${layanan}\n`;
-        pesan += `🔢 Jumlah: ${qty}\n`;
-        pesan += `💰 Harga Satuan: Rp ${new Intl.NumberFormat('id-ID').format(unit)}\n`;
-        pesan += `💵 TOTAL: Rp ${hargaFormat}\n\n`;
+        pesan += 'Invoice Penjualan Produk Medis:\n\n📦 Produk: ' + layanan + '\n🔢 Jumlah: ' + qty + '\n💰 Satuan: Rp ' + new Intl.NumberFormat('id-ID').format(unit) + '\n💵 TOTAL: Rp ' + hf + '\n\n';
+    } else {
+        pesan += 'Invoice pembayaran untuk layanan *' + layanan + '* sebesar *Rp ' + hf + '*.\n\n';
     }
-    pesan += `Status: *${status}*\n\n`;
-    pesan += `Link Invoice: ${linkInvoice}\n\nTerima kasih.`;
-    if (status === 'DP') pesan += `\n\n⚠️ Mohon segera melunasi sisa pembayaran setelah layanan/barang selesai.`;
+    pesan += 'Status: *' + status + '*\n\nLink Invoice: ' + link + '\n\nTerima kasih.';
+    if (status === 'DP') pesan += '\n\n⚠️ Mohon segera melunasi sisa pembayaran setelah selesai.';
 
-    window.open(`https://wa.me/${waClient}?text=${encodeURIComponent(pesan)}`, '_blank');
-
-    // Reset
+    window.open('https://wa.me/' + waClient + '?text=' + encodeURIComponent(pesan), '_blank');
     document.getElementById('invNama').value = '';
     document.getElementById('invWA').value = '';
     document.getElementById('invHarga').value = '';
-    document.getElementById('invoiceForm').style.display = 'none';
-}
-    
-    window.open(`https://wa.me/${wa}?text=${encodeURIComponent(pesan)}`, '_blank');
-    
-    // Reset form
-    document.getElementById('invNama').value = '';
-    document.getElementById('invLayanan').value = '';
-    document.getElementById('invHarga').value = '';
-    document.getElementById('invWA').value = '';
     document.getElementById('invoiceForm').style.display = 'none';
 }
 </script>
