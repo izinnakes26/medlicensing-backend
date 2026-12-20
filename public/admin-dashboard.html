@@ -864,75 +864,192 @@ observerProduk.observe(produkModal, {attributes: true});
     document.getElementById('paymentModal').addEventListener('click', function(e) { if (e.target === this) closePaymentModal(); });
   </script>
 
-  <!-- INVOICE FORM DENGAN PILIHAN DP/LUNAS -->
+  <!-- INVOICE FORM (MODE JASA + PRODUK) -->
 <div style="position: fixed; bottom: 20px; right: 20px; z-index: 9999;">
-    <button onclick="document.getElementById('invoiceForm').style.display='flex'" style="background: #2563eb; color: white; padding: 15px 25px; border-radius: 50px; border: none; font-weight: bold; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.3); font-size: 16px;">
+    <button onclick="bukaInvoiceForm()" style="background: #2563eb; color: white; padding: 15px 25px; border-radius: 50px; border: none; font-weight: bold; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.3); font-size: 16px;">
         💰 Buat Invoice
     </button>
 </div>
 
 <div id="invoiceForm" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 10000; justify-content: center; align-items: center;">
-    <div style="background: white; padding: 30px; border-radius: 15px; max-width: 400px; width: 90%; position: relative; max-height: 90vh; overflow-y: auto;">
+    <div style="background: white; padding: 30px; border-radius: 15px; max-width: 440px; width: 90%; position: relative; max-height: 90vh; overflow-y: auto;">
         <button onclick="document.getElementById('invoiceForm').style.display='none'" style="position: absolute; top: 10px; right: 15px; background: none; border: none; font-size: 24px; cursor: pointer;">&times;</button>
-        
-        <h2 style="margin-bottom: 20px; color: #1e3a8a;">Buat Invoice Manual</h2>
-        
-        <input type="text" id="invNama" placeholder="Nama Client" style="width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box;">
-        
-        <select id="invLayanan" style="width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box;">
-            <option value="">-- Pilih Layanan --</option>
-            <option value="Pengurusan SIP">Pengurusan SIP</option>
-            <option value="Perpanjangan SIP">Perpanjangan SIP</option>
-            <option value="Pengurusan STR">Pengurusan STR</option>
-            <option value="Perpanjangan STR">Perpanjangan STR</option>
-            <option value="Pengurusan Izin Klinik">Pengurusan Izin Klinik</option>
-        </select>
-        
-        <input type="number" id="invHarga" placeholder="Nominal (angka)" style="width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box;">
-        
-        <!-- PILIHAN DP ATAU LUNAS -->
+
+        <h2 style="margin-bottom: 18px; color: #1e3a8a;">💰 Buat Invoice</h2>
+
+        <!-- PILIH MODE -->
+        <div style="display:flex; gap:10px; margin-bottom:18px;">
+            <label id="lblModeJasa" style="flex:1; padding:12px; border:2px solid #2563eb; border-radius:8px; text-align:center; cursor:pointer; font-weight:600; color:#2563eb; background:#eff6ff;">
+                <input type="radio" name="invMode" value="jasa" checked style="margin-right:5px;"> 📄 Jasa Perizinan
+            </label>
+            <label id="lblModeProduk" style="flex:1; padding:12px; border:2px solid #ddd; border-radius:8px; text-align:center; cursor:pointer; font-weight:600; color:#6b7280;">
+                <input type="radio" name="invMode" value="produk" style="margin-right:5px;"> 🏥 Produk Alkes/Obat
+            </label>
+        </div>
+
+        <input type="text" id="invNama" placeholder="Nama Client / Klinik" style="width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box;">
+
+        <!-- SECTION JASA -->
+        <div id="sectionJasa">
+            <select id="invLayanan" style="width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box;">
+                <option value="">-- Pilih Layanan --</option>
+                <option value="Pengurusan SIP">Pengurusan SIP</option>
+                <option value="Perpanjangan SIP">Perpanjangan SIP</option>
+                <option value="Pengurusan STR">Pengurusan STR</option>
+                <option value="Perpanjangan STR">Perpanjangan STR</option>
+                <option value="Pengurusan Izin Klinik">Pengurusan Izin Klinik</option>
+            </select>
+            <input type="number" id="invHarga" placeholder="Nominal (angka)" style="width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box;">
+        </div>
+
+        <!-- SECTION PRODUK -->
+        <div id="sectionProduk" style="display:none;">
+            <select id="invProduk" onchange="hitungTotalProduk()" style="width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box;">
+                <option value="">-- Pilih Produk --</option>
+            </select>
+            <input type="number" id="invQty" value="1" min="1" onchange="hitungTotalProduk()" placeholder="Jumlah" style="width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box;">
+            <div style="background:#f0fdf4; padding:12px; border-radius:8px; margin-bottom:10px; border-left:4px solid #16a34a;">
+                <div style="display:flex; justify-content:space-between; font-size:13px; color:#4b5563;"><span>Harga Satuan</span><strong id="invUnit">Rp 0</strong></div>
+                <div style="display:flex; justify-content:space-between; font-size:15px; color:#166534; margin-top:6px;"><span>TOTAL</span><strong id="invTotal">Rp 0</strong></div>
+            </div>
+        </div>
+
+        <!-- DP / LUNAS -->
         <div style="margin-bottom: 10px;">
             <label style="display: block; margin-bottom: 8px; font-weight: bold; color: #374151;">Status Pembayaran:</label>
             <div style="display: flex; gap: 10px;">
-                <label style="flex: 1; padding: 10px; border: 2px solid #ddd; border-radius: 5px; text-align: center; cursor: pointer; transition: all 0.2s;">
+                <label style="flex: 1; padding: 10px; border: 2px solid #ddd; border-radius: 5px; text-align: center; cursor: pointer;">
                     <input type="radio" name="invStatus" value="DP" style="margin-right: 5px;"> DP (Uang Muka)
                 </label>
-                <label style="flex: 1; padding: 10px; border: 2px solid #ddd; border-radius: 5px; text-align: center; cursor: pointer; transition: all 0.2s;">
+                <label style="flex: 1; padding: 10px; border: 2px solid #ddd; border-radius: 5px; text-align: center; cursor: pointer;">
                     <input type="radio" name="invStatus" value="Lunas" checked style="margin-right: 5px;"> Lunas
                 </label>
             </div>
         </div>
-        
-        <input type="number" id="invWA" placeholder="Nomor WA (628xxx)" style="width: 100%; padding: 10px; margin-bottom: 15px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box;">
-        
+
+        <input type="tel" id="invWA" placeholder="Nomor WA Client (08xxx / 628xxx)" style="width: 100%; padding: 10px; margin-bottom: 15px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box;">
+
         <button onclick="kirimInvoice()" style="width: 100%; background: #16a34a; color: white; padding: 12px; border: none; border-radius: 5px; font-weight: bold; cursor: pointer; font-size: 16px;">
             Kirim via WhatsApp
         </button>
     </div>
 </div>
+<!-- AKHIR INVOICE FORM -->
 
 <script>
+// ===== BUKA MODAL + LOAD PRODUK =====
+function bukaInvoiceForm() {
+    document.getElementById('invoiceForm').style.display = 'flex';
+    loadInvoiceProducts();
+}
+
+function loadInvoiceProducts() {
+    const sel = document.getElementById('invProduk');
+    if (sel.options.length > 1) return; // udah ke-load
+    fetch('/api/products')
+        .then(r => r.json())
+        .then(d => {
+            if (d.success) {
+                sel.innerHTML = '<option value="">-- Pilih Produk --</option>' +
+                    d.products.map(p => {
+                        const num = parseInt(String(p.harga).replace(/[^0-9]/g, '')) || 0;
+                        return `<option value="${p.nama.replace(/"/g,'')}" data-harga="${num}">${p.nama} — ${p.harga}</option>`;
+                    }).join('');
+            }
+        });
+}
+
+// ===== TOGGLE MODE =====
+document.querySelectorAll('input[name="invMode"]').forEach(r => {
+    r.addEventListener('change', function() {
+        const produk = this.value === 'produk';
+        document.getElementById('sectionJasa').style.display = produk ? 'none' : 'block';
+        document.getElementById('sectionProduk').style.display = produk ? 'block' : 'none';
+        document.getElementById('lblModeJasa').style.borderColor = produk ? '#ddd' : '#2563eb';
+        document.getElementById('lblModeJasa').style.color = produk ? '#6b7280' : '#2563eb';
+        document.getElementById('lblModeJasa').style.background = produk ? '#fff' : '#eff6ff';
+        document.getElementById('lblModeProduk').style.borderColor = produk ? '#16a34a' : '#ddd';
+        document.getElementById('lblModeProduk').style.color = produk ? '#166534' : '#6b7280';
+        document.getElementById('lblModeProduk').style.background = produk ? '#f0fdf4' : '#fff';
+    });
+});
+
+// ===== HITUNG TOTAL PRODUK =====
+function hitungTotalProduk() {
+    const sel = document.getElementById('invProduk');
+    const opt = sel.options[sel.selectedIndex];
+    const unit = opt ? parseInt(opt.dataset.harga) || 0 : 0;
+    const qty = parseInt(document.getElementById('invQty').value) || 1;
+    const total = unit * qty;
+    const fmt = n => 'Rp ' + n.toLocaleString('id-ID');
+    document.getElementById('invUnit').textContent = fmt(unit);
+    document.getElementById('invTotal').textContent = fmt(total);
+}
+
+// ===== FORMAT NOMOR WA (BUANG 0 DEPAN -> 62) =====
+function formatWA(raw) {
+    let d = String(raw).replace(/\D/g, '');
+    if (d.startsWith('0')) d = '62' + d.substring(1);
+    else if (!d.startsWith('62')) d = '62' + d;
+    return d;
+}
+
+// ===== KIRIM INVOICE =====
 function kirimInvoice() {
-    const nama = document.getElementById('invNama').value;
-    const layanan = document.getElementById('invLayanan').value;
-    const harga = document.getElementById('invHarga').value;
-    const wa = document.getElementById('invWA').value;
+    const mode = document.querySelector('input[name="invMode"]:checked').value;
+    const nama = document.getElementById('invNama').value.trim();
+    const waRaw = document.getElementById('invWA').value.trim();
     const status = document.querySelector('input[name="invStatus"]:checked').value;
-    
-    if(!nama || !layanan || !harga || !wa) {
-        alert('Isi semua data!');
-        return;
+
+    if (!nama || !waRaw) { alert('Isi Nama Client & Nomor WA!'); return; }
+
+    let layanan, harga;
+    let qty = 1, unit = 0;
+
+    if (mode === 'produk') {
+        const sel = document.getElementById('invProduk');
+        const opt = sel.options[sel.selectedIndex];
+        if (!sel.value) { alert('Pilih produk dulu!'); return; }
+        layanan = sel.value;
+        unit = parseInt(opt.dataset.harga) || 0;
+        qty = parseInt(document.getElementById('invQty').value) || 1;
+        harga = unit * qty;
+    } else {
+        layanan = document.getElementById('invLayanan').value;
+        harga = parseInt(document.getElementById('invHarga').value);
+        if (!layanan || !harga) { alert('Pilih layanan & isi nominal!'); return; }
     }
-    
+
+    if (harga <= 0) { alert('Nominal harus lebih dari 0!'); return; }
+
+    const waClient = formatWA(waRaw);
     const hargaFormat = new Intl.NumberFormat('id-ID').format(harga);
     const baseUrl = window.location.origin + '/invoice.html';
     const linkInvoice = `${baseUrl}?name=${encodeURIComponent(nama)}&service=${encodeURIComponent(layanan)}&price=${harga}&status=${encodeURIComponent(status)}`;
-    
-    let pesan = `Yth. ${nama},\n\nInvoice pembayaran untuk layanan *${layanan}* sebesar *Rp ${hargaFormat}*.\n\nStatus: *${status}*\n\nLink Invoice: ${linkInvoice}\n\nTerima kasih.`;
-    
-    if(status === 'DP') {
-        pesan += `\n\n️ Mohon segera melunasi sisa pembayaran setelah layanan selesai.`;
+
+    let pesan = `Yth. ${nama},\n\n`;
+    pesan += (mode === 'produk')
+        ? `Invoice Penjualan Produk Medis:\n\n`
+        : `Invoice pembayaran untuk layanan *${layanan}* sebesar *Rp ${hargaFormat}*.\n\n`;
+
+    if (mode === 'produk') {
+        pesan += `📦 Produk: ${layanan}\n`;
+        pesan += `🔢 Jumlah: ${qty}\n`;
+        pesan += `💰 Harga Satuan: Rp ${new Intl.NumberFormat('id-ID').format(unit)}\n`;
+        pesan += `💵 TOTAL: Rp ${hargaFormat}\n\n`;
     }
+    pesan += `Status: *${status}*\n\n`;
+    pesan += `Link Invoice: ${linkInvoice}\n\nTerima kasih.`;
+    if (status === 'DP') pesan += `\n\n⚠️ Mohon segera melunasi sisa pembayaran setelah layanan/barang selesai.`;
+
+    window.open(`https://wa.me/${waClient}?text=${encodeURIComponent(pesan)}`, '_blank');
+
+    // Reset
+    document.getElementById('invNama').value = '';
+    document.getElementById('invWA').value = '';
+    document.getElementById('invHarga').value = '';
+    document.getElementById('invoiceForm').style.display = 'none';
+}
     
     window.open(`https://wa.me/${wa}?text=${encodeURIComponent(pesan)}`, '_blank');
     
