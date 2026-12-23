@@ -77,4 +77,33 @@ router.post('/', async (req, res) => {
     }
 });
 
+// ===== GET /api/orders (ADMIN) =====
+router.get('/', async (req, res) => {
+    try {
+        const r = await pool.query('SELECT * FROM orders ORDER BY created_at DESC');
+        res.json({ success: true, orders: r.rows });
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+
+// ===== PUT /api/orders/:id (UPDATE STATUS) =====
+router.put('/:id', async (req, res) => {
+    const { status } = req.body;
+    const validStatus = ['baru', 'diproses', 'selesai', 'batal'];
+    if (!validStatus.includes(status)) {
+        return res.status(400).json({ success: false, message: 'Status tidak valid' });
+    }
+    try {
+        await pool.query('UPDATE orders SET status=$1 WHERE id=$2', [status, req.params.id]);
+        res.json({ success: true });
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+
+// ===== DELETE /api/orders/:id =====
+router.delete('/:id', async (req, res) => {
+    try {
+        await pool.query('DELETE FROM orders WHERE id=$1', [req.params.id]);
+        res.json({ success: true });
+    } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+
 module.exports = router;
