@@ -1025,5 +1025,175 @@ function kirimInvoice() {
     document.getElementById('invoiceForm').style.display = 'none';
 }
 </script>
+  <!-- ===== KELOLA ORDER (UNIVERSAL) ===== -->
+<div style="position: fixed; bottom: 230px; right: 20px; z-index: 9999;">
+    <button onclick="bukaOrders()" style="background: #f59e0b; color: white; padding: 15px 25px; border-radius: 50px; border: none; font-weight: bold; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.3); font-size: 16px;">
+        📦 Kelola Order
+    </button>
+</div>
+
+<div id="ordersModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); z-index:10000; justify-content:center; align-items:center; padding:20px;">
+    <div style="background:white; padding:25px; border-radius:15px; max-width:900px; width:100%; position:relative; max-height:90vh; overflow-y:auto;">
+        <button onclick="document.getElementById('ordersModal').style.display='none'" style="position:absolute; top:12px; right:18px; background:none; border:none; font-size:26px; cursor:pointer; color:#6b7280;">&times;</button>
+        <h2 style="margin-bottom:18px; color:#1e3a8a;">📦 Kelola Order / PO</h2>
+
+        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:18px;">
+            <div style="background:#eff6ff; padding:14px; border-radius:10px; text-align:center;"><p style="color:#6b7280; font-size:13px;">Total</p><p style="font-size:24px; font-weight:bold; color:#1e3a8a;" id="statTotalOrder">0</p></div>
+            <div style="background:#fef3c7; padding:14px; border-radius:10px; text-align:center;"><p style="color:#6b7280; font-size:13px;">Baru</p><p style="font-size:24px; font-weight:bold; color:#b45309;" id="statOrderBaru">0</p></div>
+            <div style="background:#dbeafe; padding:14px; border-radius:10px; text-align:center;"><p style="color:#6b7280; font-size:13px;">Diproses</p><p style="font-size:24px; font-weight:bold; color:#1d4ed8;" id="statOrderDiproses">0</p></div>
+            <div style="background:#d1fae5; padding:14px; border-radius:10px; text-align:center;"><p style="color:#6b7280; font-size:13px;">Selesai</p><p style="font-size:24px; font-weight:bold; color:#065f46;" id="statOrderSelesai">0</p></div>
+        </div>
+
+        <div style="display:flex; gap:10px; margin-bottom:16px; flex-wrap:wrap;">
+            <input type="text" id="orderSearch" oninput="filterOrders()" placeholder="Cari nama / produk..." style="flex:1; min-width:180px; padding:10px; border:1px solid #d1d5db; border-radius:8px;">
+            <select id="orderFilterStatus" onchange="filterOrders()" style="padding:10px; border:1px solid #d1d5db; border-radius:8px;">
+                <option value="">Semua Status</option>
+                <option value="baru">Baru</option>
+                <option value="diproses">Diproses</option>
+                <option value="selesai">Selesai</option>
+                <option value="batal">Batal</option>
+            </select>
+        </div>
+
+        <div style="overflow-x:auto;">
+            <table style="width:100%; border-collapse:collapse;">
+                <thead><tr style="background:#f3f4f6;">
+                    <th style="padding:10px; text-align:left; font-size:13px; color:#6b7280;">Tgl</th>
+                    <th style="padding:10px; text-align:left; font-size:13px; color:#6b7280;">Nama</th>
+                    <th style="padding:10px; text-align:left; font-size:13px; color:#6b7280;">Produk</th>
+                    <th style="padding:10px; text-align:left; font-size:13px; color:#6b7280;">Qty</th>
+                    <th style="padding:10px; text-align:left; font-size:13px; color:#6b7280;">Total</th>
+                    <th style="padding:10px; text-align:left; font-size:13px; color:#6b7280;">WA</th>
+                    <th style="padding:10px; text-align:left; font-size:13px; color:#6b7280;">Status</th>
+                    <th style="padding:10px; text-align:left; font-size:13px; color:#6b7280;">Aksi</th>
+                </tr></thead>
+                <tbody id="ordersTable"><tr><td colspan="8" style="text-align:center; padding:30px; color:#9ca3af;">Loading...</td></tr></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div id="orderStatusModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:10001; align-items:center; justify-content:center;">
+    <div style="background:white; border-radius:12px; padding:25px; max-width:420px; width:90%;">
+        <h3 style="margin-bottom:14px; color:#1e3a8a;">Update Status Order</h3>
+        <div id="orderDetailInfo" style="background:#f3f4f6; padding:12px; border-radius:8px; margin-bottom:14px; font-size:14px;"></div>
+        <label style="display:block; margin-bottom:6px; font-weight:600;">Status</label>
+        <select id="orderStatusSelect" style="width:100%; padding:10px; border:1px solid #d1d5db; border-radius:8px; margin-bottom:16px;">
+            <option value="baru">Baru</option>
+            <option value="diproses">Diproses</option>
+            <option value="selesai">Selesai</option>
+            <option value="batal">Batal</option>
+        </select>
+        <div style="display:flex; gap:10px;">
+            <button onclick="saveOrderStatus()" style="flex:1; background:#7c3aed; color:white; padding:10px; border:none; border-radius:8px; font-weight:bold; cursor:pointer;">Simpan</button>
+            <button onclick="document.getElementById('orderStatusModal').style.display='none'" style="flex:1; background:#e5e7eb; color:#374151; padding:10px; border:none; border-radius:8px; font-weight:bold; cursor:pointer;">Batal</button>
+        </div>
+    </div>
+</div>
+
+<script>
+var ordersData = [];
+
+function bukaOrders() {
+    document.getElementById('ordersModal').style.display = 'flex';
+    loadOrders();
+}
+
+function loadOrders() {
+    fetch('/api/orders')
+        .then(function(r){ return r.json(); })
+        .then(function(d){
+            if (d.success) {
+                ordersData = d.orders;
+                renderOrders(ordersData);
+                updateOrderStats(ordersData);
+            }
+        })
+        .catch(function(e){ document.getElementById('ordersTable').innerHTML = '<tr><td colspan="8" style="text-align:center;padding:20px;color:#ef4444;">Gagal load: ' + e + '</td></tr>'; });
+}
+
+function renderOrders(orders) {
+    var tbody = document.getElementById('ordersTable');
+    if (!orders || orders.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:30px; color:#9ca3af;">Belum ada orderan</td></tr>';
+        return;
+    }
+    var html = '';
+    for (var i = 0; i < orders.length; i++) {
+        var o = orders[i];
+        var bg = { 'baru':'#fef3c7', 'diproses':'#dbeafe', 'selesai':'#d1fae5', 'batal':'#fee2e2' }[o.status] || '#f3f4f6';
+        var fg = { 'baru':'#b45309', 'diproses':'#1d4ed8', 'selesai':'#065f46', 'batal':'#991b1b' }[o.status] || '#4b5563';
+        var statusLabel = { 'baru':'Baru', 'diproses':'Diproses', 'selesai':'Selesai', 'batal':'Batal' }[o.status] || o.status;
+        var tanggal = new Date(o.created_at).toLocaleDateString('id-ID', { day:'2-digit', month:'short', year:'numeric' });
+        var harga = parseInt(String(o.harga).replace(/[^0-9]/g,'')) || 0;
+        var qty = parseInt(o.jumlah) || 1;
+        var total = harga * qty;
+        var wa = o.wa || '';
+        html += '<tr style="border-bottom:1px solid #e5e7eb;">'
+            + '<td style="padding:10px; font-size:13px;">' + tanggal + '</td>'
+            + '<td style="padding:10px; font-size:13px;"><strong>' + (o.nama||'-') + '</strong><br><small style="color:#6b7280;">' + (o.klinik||'-') + '</small></td>'
+            + '<td style="padding:10px; font-size:13px;">' + (o.produk||'-') + '</td>'
+            + '<td style="padding:10px; font-size:13px;">' + (o.jumlah||'-') + '</td>'
+            + '<td style="padding:10px; font-size:13px; font-weight:600;">Rp ' + total.toLocaleString('id-ID') + '</td>'
+            + '<td style="padding:10px; font-size:13px;"><a href="https://wa.me/' + wa + '" target="_blank" style="color:#059669; text-decoration:none;">' + wa + '</a></td>'
+            + '<td style="padding:10px;"><span style="padding:4px 10px; border-radius:12px; font-size:12px; background:' + bg + '; color:' + fg + ';">' + statusLabel + '</span></td>'
+            + '<td style="padding:10px;">'
+            + '<button onclick="openOrderModal(' + o.id + ')" style="background:#7c3aed;color:white;border:none;padding:5px 9px;border-radius:5px;cursor:pointer;margin-right:5px;font-size:12px;">Edit</button>'
+            + '<button onclick="deleteOrder(' + o.id + ')" style="background:#ef4444;color:white;border:none;padding:5px 9px;border-radius:5px;cursor:pointer;font-size:12px;">Hapus</button>'
+            + '</td></tr>';
+    }
+    tbody.innerHTML = html;
+}
+
+function updateOrderStats(orders) {
+    document.getElementById('statTotalOrder').textContent = orders.length;
+    document.getElementById('statOrderBaru').textContent = orders.filter(function(o){return o.status==='baru';}).length;
+    document.getElementById('statOrderDiproses').textContent = orders.filter(function(o){return o.status==='diproses';}).length;
+    document.getElementById('statOrderSelesai').textContent = orders.filter(function(o){return o.status==='selesai';}).length;
+}
+
+function filterOrders() {
+    var search = (document.getElementById('orderSearch').value || '').toLowerCase();
+    var status = document.getElementById('orderFilterStatus').value;
+    var filtered = ordersData.filter(function(o){
+        var matchSearch = (o.nama||'').toLowerCase().indexOf(search) > -1 || (o.produk||'').toLowerCase().indexOf(search) > -1;
+        var matchStatus = !status || o.status === status;
+        return matchSearch && matchStatus;
+    });
+    renderOrders(filtered);
+}
+
+function openOrderModal(id) {
+    var o = ordersData.find(function(x){ return x.id === id; });
+    if (!o) return;
+    document.getElementById('orderDetailInfo').innerHTML = '<p><strong>Nama:</strong> ' + o.nama + '</p><p><strong>Produk:</strong> ' + (o.produk||'-') + '</p><p><strong>Qty:</strong> ' + o.jumlah + '</p><p><strong>Alamat:</strong> ' + (o.alamat||'-') + '</p>';
+    document.getElementById('orderStatusSelect').value = o.status;
+    document.getElementById('orderStatusModal').dataset.orderId = id;
+    document.getElementById('orderStatusModal').style.display = 'flex';
+}
+
+function saveOrderStatus() {
+    var id = document.getElementById('orderStatusModal').dataset.orderId;
+    var status = document.getElementById('orderStatusSelect').value;
+    fetch('/api/orders/' + id, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: status })
+    })
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+        if (d.success) { alert('Status diupdate!'); document.getElementById('orderStatusModal').style.display='none'; loadOrders(); }
+        else { alert('Gagal: ' + d.message); }
+    });
+}
+
+function deleteOrder(id) {
+    if (!confirm('Yakin hapus order ini?')) return;
+    fetch('/api/orders/' + id, { method: 'DELETE' })
+        .then(function(r){ return r.json(); })
+        .then(function(d){ if (d.success) { alert('Dihapus!'); loadOrders(); } else { alert('Gagal: ' + d.message); } });
+}
+</script>
+<!-- ===== AKHIR KELOLA ORDER ===== -->
 </body>
 </html>
